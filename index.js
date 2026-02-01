@@ -34,7 +34,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 // Defaults so every business day gets a new question without relying on state (which resets on Cloud Run).
 // Starting fresh with new questions list. Business day 0 = first Monday → index 0.
-const DEFAULT_START_DATE = '2026-02-03'; // Monday to start the business day count
+const DEFAULT_START_DATE = '2026-02-02'; // Monday to start the business day count
 const DEFAULT_START_INDEX = 0;
 
 function getState() {
@@ -82,19 +82,20 @@ function parseStartDate(value) {
 }
 
 function countBusinessDays(startParts, endParts) {
-  const start = Date.UTC(startParts.year, startParts.month - 1, startParts.day);
-  const end = Date.UTC(endParts.year, endParts.month - 1, endParts.day);
+  // Create dates at noon to avoid DST edge cases
+  const start = new Date(startParts.year, startParts.month - 1, startParts.day, 12, 0, 0);
+  const end = new Date(endParts.year, endParts.month - 1, endParts.day, 12, 0, 0);
   
   let count = 0;
-  let current = start;
+  let current = new Date(start);
   
   while (current <= end) {
-    const dayOfWeek = new Date(current).getUTCDay();
+    const dayOfWeek = current.getDay();
     // 1 = Monday, 2 = Tuesday, ..., 5 = Friday
     if (dayOfWeek >= 1 && dayOfWeek <= 5) {
       count++;
     }
-    current += DAY_MS;
+    current.setDate(current.getDate() + 1);
   }
   
   // Subtract 1 because we want "days since" not "days including"
